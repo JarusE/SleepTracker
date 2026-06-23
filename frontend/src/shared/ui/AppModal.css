@@ -1,0 +1,154 @@
+.app-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-4);
+  background: rgba(15, 13, 20, 0.45);
+  backdrop-filter: blur(4px);
+}
+
+[data-theme='dark'] .app-modal-overlay {
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.app-modal-panel {
+  width: 100%;
+  max-width: 440px;
+  max-height: min(90vh, 720px);
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-6);
+  border-radius: var(--radius-lg);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+}
+
+.app-modal-panel.app-modal-panel-wide {
+  max-width: 520px;
+}
+
+.app-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.app-modal-header h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.3;
+}
+
+.app-modal-close {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  color: var(--text-primary);
+  cursor: pointer;
+  font-size: 1.35rem;
+  line-height: 1;
+  transition: background var(--transition), color var(--transition);
+}
+
+.app-modal-close:hover,
+.app-modal-close:focus-visible {
+  background: var(--bg-card-hover);
+  outline: none;
+}
+
+.app-modal-body {
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+}
+
+.app-modal-body > p:first-child {
+  margin-top: 0;
+}
+
+.telegram-modal-desc {
+  margin: 0 0 var(--space-4);
+  color: var(--text-secondary);
+  line-height: 1.55;
+  font-size: 0.95rem;
+}
+
+.telegram-modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: var(--space-3);
+}
+
+.telegram-modal-actions .btn {
+  text-decoration: none;
+}
+
+.telegram-modal-code-hint {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  line-height: 1.55;
+}
+
+.telegram-modal-code {
+  display: block;
+  margin-top: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-sm);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.95rem;
+  word-break: break-all;
+  color: var(--text-primary);
+}
+
+.telegram-modal-error {
+  margin: var(--space-3) 0 0;
+  color: var(--error);
+  font-size: 0.9rem;
+}
+
+.telegram-connect-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-6);
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-md);
+  background: var(--accent-soft);
+  border: 1px solid var(--border-subtle);
+}
+
+.telegram-connect-banner p {
+  margin: 0;
+  flex: 1;
+  min-width: 200px;
+  font-size: 0.95rem;
+  color: var(--text-primary);
+  line-height: 1.45;
+}
+
+.telegram-connect-banner-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}

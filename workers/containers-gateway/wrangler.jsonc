@@ -1,0 +1,117 @@
+/**
+ * For more details on how to configure Wrangler, refer to:
+ * https://developers.cloudflare.com/workers/wrangler/configuration/
+ */
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "sleep-tracker-containers-gateway",
+	"main": "src/index.ts",
+	"compatibility_date": "2026-04-30",
+	"compatibility_flags": [
+		"nodejs_compat"
+	],
+	"observability": {
+		"enabled": true
+	},
+	"containers": [
+		{
+			"class_name": "BackendContainer",
+			"image": "registry.cloudflare.com/YOUR_ACCOUNT_ID/sleep-tracker-backend:latest",
+			"max_instances": 3
+		},
+		{
+			"class_name": "FrontendContainer",
+			"image": "registry.cloudflare.com/YOUR_ACCOUNT_ID/sleep-tracker-frontend:latest",
+			"max_instances": 3
+		},
+		{
+			"class_name": "BotContainer",
+			"image": "registry.cloudflare.com/YOUR_ACCOUNT_ID/sleep-tracker-bot:latest",
+			"max_instances": 1
+		}
+	],
+	"durable_objects": {
+		"bindings": [
+			{
+				"class_name": "BackendContainer",
+				"name": "BACKEND_CONTAINER"
+			},
+			{
+				"class_name": "FrontendContainer",
+				"name": "FRONTEND_CONTAINER"
+			},
+			{
+				"class_name": "BotContainer",
+				"name": "BOT_CONTAINER"
+			}
+		]
+	},
+	"migrations": [
+		{
+			"new_sqlite_classes": [
+				"BackendContainer",
+				"FrontendContainer"
+			],
+			"tag": "v1"
+		},
+		{
+			"new_sqlite_classes": ["BotContainer"],
+			"tag": "v2-bot"
+		}
+	],
+	"assets": {
+		"directory": "../../frontend/dist",
+		"binding": "ASSETS"
+	},
+	"routes": [
+		{
+			"pattern": "example.com/*",
+			"zone_name": "example.com"
+		},
+		{
+			"pattern": "api.example.com/*",
+			"zone_name": "example.com"
+		}
+	],
+	"upload_source_maps": true,
+	"triggers": {
+		"crons": ["* * * * *"]
+	},
+	"vars": {
+		"APP_ENV": "production",
+		"DEBUG": "False",
+		"LOG_LEVEL": "INFO",
+		"LOG_JSON": "True",
+		"CORS_ORIGINS": "https://example.com",
+		"BACKEND_URL": "https://example.com/api",
+		"GEMINI_MODEL": "gemini-2.5-flash"
+	}
+	/**
+	 * Smart Placement
+	 * https://developers.cloudflare.com/workers/configuration/smart-placement/#smart-placement
+	 */
+	// "placement": {  "mode": "smart" }
+	/**
+	 * Bindings
+	 * Bindings allow your Worker to interact with resources on the Cloudflare Developer Platform, including
+	 * databases, object storage, AI inference, real-time communication and more.
+	 * https://developers.cloudflare.com/workers/runtime-apis/bindings/
+	 */
+	/**
+	 * Environment Variables
+	 * https://developers.cloudflare.com/workers/wrangler/configuration/#environment-variables
+	 * Note: Use secrets to store sensitive data.
+	 * https://developers.cloudflare.com/workers/configuration/secrets/
+	 */
+	// "vars": {  "MY_VARIABLE": "production_value" }
+	/**
+	 * Static Assets
+	 * https://developers.cloudflare.com/workers/static-assets/binding/
+	 */
+	// "assets": {  "directory": "./public/",  "binding": "ASSETS" }
+	/**
+	 * Service Bindings (communicate between multiple Workers)
+	 * https://developers.cloudflare.com/workers/wrangler/configuration/#service-bindings
+	 */
+	// "services": [  {   "binding": "MY_SERVICE",   "service": "my-service"  } ]
+}

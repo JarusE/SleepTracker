@@ -1,0 +1,73 @@
+# Optional: Cloudflare Pages. If production uses only containers-gateway + Worker assets,
+# you can ignore this workflow (containers deploy the UI). Run manually when needed.
+# Setup:
+# 1. GitHub repo → Settings → Environments → your env (name must match `environment:` in this file):
+#    Or use repository-level Actions secrets/variables — then remove the `environment:` line from the job.
+#    - CLOUDFLARE_API_TOKEN (Account → API Tokens: Edit Cloudflare Workers + Pages)
+#    - CLOUDFLARE_ACCOUNT_ID (Workers overview sidebar)
+# 2. Repository Variables (not secrets):
+#    - CLOUDFLARE_PAGES_PROJECT_NAME (must match Pages project name in Cloudflare)
+#    - VITE_API_BASE_URL (e.g. https://api.example.com)
+#    - VITE_TELEGRAM_BOT_URL (optional, e.g. https://t.me/your_bot)
+# Variable names are also listed in frontend/env.production.example
+
+name: Deploy frontend to Cloudflare Pages
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: cloudflare-pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: env
+    permissions:
+      contents: read
+      deployments: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate secrets and variables (no secrets in job-level if)
+        id: cfg
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PAGES_PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT_NAME }}
+          VITE_URL: ${{ vars.VITE_API_BASE_URL }}
+        run: |
+          if [ -z "$CF_TOKEN" ] || [ -z "$CF_ACCOUNT" ] || [ -z "$PAGES_PROJECT" ] || [ -z "$VITE_URL" ]; then
+            echo "::warning::Pages deploy skipped: need Secrets CLOUDFLARE_* and Variables CLOUDFLARE_PAGES_PROJECT_NAME, VITE_API_BASE_URL (GitHub Actions settings)."
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-node@v4
+        if: steps.cfg.outputs.ok == 'true'
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install and build
+        if: steps.cfg.outputs.ok == 'true'
+        env:
+          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
+          VITE_TELEGRAM_BOT_URL: ${{ vars.VITE_TELEGRAM_BOT_URL }}
+        run: |
+          cd frontend
+          npm ci
+          npm run build
+
+      - name: Publish to Cloudflare Pages
+        if: steps.cfg.outputs.ok == 'true'
+        uses: cloudflare/pages-action@v1
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          projectName: ${{ vars.CLOUDFLARE_PAGES_PROJECT_NAME }}
+          directory: frontend/dist
+          gitHubToken: ${{ secrets.GITHUB_TOKEN }}

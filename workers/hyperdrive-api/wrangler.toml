@@ -1,0 +1,21 @@
+# Edge Worker + Supabase Postgres via Hyperdrive (no Containers).
+#
+# 1) Create Hyperdrive (Supabase connection string — use pooler or direct per Supabase docs):
+#    npx wrangler hyperdrive create sleep-tracker-db --connection-string="postgres://postgres:PASSWORD@db.xxxxx.supabase.co:5432/postgres"
+# 2) Put the printed id into [[hyperdrive]] id below (or use Dashboard → Hyperdrive).
+# 3) Set CORS_ORIGINS to your Cloudflare Pages origins (comma-separated, no spaces needed).
+# 4) Deploy: npm ci && npm run deploy
+#
+name = "sleep-tracker-hyperdrive-api"
+main = "src/index.ts"
+compatibility_date = "2026-04-30"
+compatibility_flags = [ "nodejs_compat" ]
+
+[vars]
+CORS_ORIGINS = "example.com,your-project.pages.dev"
+
+[[hyperdrive]]
+binding = "HYPERDRIVE"
+id = "REPLACE_ME_HYPERDRIVE_UUID"
+
+# Optional: for `wrangler dev` against Supabase, add localConnectionString to this block (do not commit secrets).

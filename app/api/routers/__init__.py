@@ -1,0 +1,33 @@
+from app.routers import (
+    admin,
+    advice,
+    ai_analysis,
+    analytics,
+    audit,
+    auth,
+    coach,
+    export,
+    goals,
+    language,
+    reminders,
+    sessions,
+    stats,
+    users,
+)
+
+__all__ = [
+    "admin",
+    "advice",
+    "ai_analysis",
+    "analytics",
+    "audit",
+    "auth",
+    "coach",
+    "export",
+    "goals",
+    "language",
+    "reminders",
+    "sessions",
+    "stats",
+    "users",
+]

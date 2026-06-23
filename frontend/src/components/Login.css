@@ -1,0 +1,123 @@
+.login-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  padding: 24px;
+  background: 
+    radial-gradient(ellipse 80% 50% at 50% -20%, var(--hero-glow-1), transparent),
+    radial-gradient(ellipse 60% 40% at 100% 100%, var(--hero-glow-2), transparent);
+}
+
+.login-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xl);
+  padding: 40px;
+  box-shadow: var(--shadow-lg);
+  width: 100%;
+  max-width: 420px;
+}
+
+.login-card-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  margin: -8px 0 12px;
+}
+
+.login-header {
+  text-align: center;
+  margin-bottom: 28px;
+}
+
+.login-card h1 {
+  font-size: 1.75rem;
+  font-weight: 700;
+  margin-bottom: 6px;
+  letter-spacing: -0.03em;
+  background: var(--accent-gradient);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.subtitle {
+  color: var(--text-secondary);
+  margin-bottom: 0;
+  font-size: 0.9375rem;
+  font-weight: 400;
+}
+
+.login-card .form-group {
+  margin-bottom: 20px;
+}
+
+.login-card .btn {
+  width: 100%;
+  padding: 14px;
+  font-size: 16px;
+  margin-top: 8px;
+}
+
+.toggle-form {
+  margin-top: 20px;
+  text-align: center;
+}
+
+.link-btn {
+  background: none;
+  border: none;
+  color: var(--accent-primary);
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 500;
+  font-family: inherit;
+  transition: color var(--transition);
+}
+
+.link-btn:hover {
+  color: var(--accent-secondary);
+}
+
+@media (max-width: 768px) {
+  .login-container {
+    padding: 16px;
+    align-items: flex-start;
+  }
+
+  .login-card {
+    padding: 28px;
+    margin-top: 24px;
+  }
+}
+
+@media (max-width: 360px) {
+  .login-container {
+    padding: 12px;
+  }
+
+  .login-card {
+    padding: 20px;
+    border-radius: var(--radius-lg);
+  }
+
+  .login-card h1 {
+    font-size: 1.45rem;
+  }
+
+  .subtitle {
+    font-size: 0.875rem;
+  }
+}
+
+@media (min-width: 2560px) {
+  .login-card {
+    max-width: 440px;
+    padding: 40px;
+  }
+
+  .login-card h1 {
+    font-size: 1.8rem;
+  }
+}

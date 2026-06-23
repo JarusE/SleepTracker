@@ -1,0 +1,31 @@
+# Run Alembic against production Supabase when you prefer migrations outside the container.
+# Requires secrets: PRODUCTION_DATABASE_URL, PRODUCTION_GCP_PROJECT (Settings loads app.core.config).
+# Optional: pin branch with workflow_dispatch only.
+
+name: Production database migrations
+
+on:
+  workflow_dispatch:
+
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: alembic upgrade head
+        env:
+          DATABASE_URL: ${{ secrets.PRODUCTION_DATABASE_URL }}
+          GCP_PROJECT: ${{ secrets.PRODUCTION_GCP_PROJECT }}
+          JWT_SECRET: ${{ secrets.PRODUCTION_JWT_SECRET }}
+          DEBUG: 'False'
+        run: alembic upgrade head

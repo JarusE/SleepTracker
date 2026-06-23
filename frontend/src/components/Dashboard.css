@@ -1,0 +1,171 @@
+/* Page header */
+.dashboard > h1,
+.sessions > h1,
+.stats > h1,
+.goals > h1,
+.reminders > h1,
+.admin > h1 {
+  margin-bottom: 32px;
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.coach-report {
+  line-height: 1.7;
+  color: var(--text-secondary);
+}
+
+.coach-report p {
+  margin-bottom: 16px;
+}
+
+.ai-insights-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.ai-analysis ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.ai-analysis h3 {
+  margin: 16px 0 8px;
+  font-size: 15px;
+}
+
+.ai-status {
+  color: var(--text-secondary);
+}
+
+.ai-status-warning {
+  color: var(--warning, #d97706);
+}
+
+.prediction-kpis p {
+  margin: 8px 0;
+}
+
+.dashboard .page-header {
+  margin-bottom: var(--space-8);
+}
+
+.overview-cta {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.overview-cta .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  line-height: 1;
+}
+
+.overview-cta .btn:hover,
+.overview-cta .btn:focus-visible {
+  text-decoration: none;
+}
+
+.goal-summary-card p {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.chart-controls {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.empty-state-with-action {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.goal-info {
+  margin-top: 20px;
+  padding: 16px;
+  background: var(--accent-soft);
+  border-left: 4px solid var(--accent-primary);
+  border-radius: var(--radius-md);
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+/* Recharts overrides for dark theme */
+.recharts-cartesian-grid-horizontal line,
+.recharts-cartesian-grid-vertical line {
+  stroke: var(--border-subtle);
+}
+
+.recharts-text {
+  fill: var(--text-secondary);
+}
+
+.recharts-tooltip-wrapper {
+  outline: none;
+}
+
+.recharts-default-tooltip {
+  background: var(--bg-elevated) !important;
+  border: 1px solid var(--border-default) !important;
+  border-radius: var(--radius-md) !important;
+  padding: 12px 16px !important;
+  box-shadow: var(--shadow-md) !important;
+}
+
+.recharts-tooltip-item {
+  color: var(--text-primary) !important;
+}
+
+.coach-report-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.dashboard-chart-skeleton {
+  min-height: 200px;
+  justify-content: center;
+}
+
+.skeleton-line {
+  height: 14px;
+  border-radius: 999px;
+  background: linear-gradient(
+    90deg,
+    var(--bg-tertiary) 0%,
+    var(--bg-secondary) 50%,
+    var(--bg-tertiary) 100%
+  );
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.4s ease-in-out infinite;
+}
+
+.skeleton-line-long {
+  width: 100%;
+}
+
+.skeleton-line-medium {
+  width: 70%;
+}
+
+@keyframes skeleton-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}

@@ -1,0 +1,175 @@
+name: Deploy Cloudflare Containers
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+concurrency:
+  group: cloudflare-containers
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    # Must match GitHub → Settings → Environments (e.g. "env"). Without this, environment secrets/vars are invisible.
+    environment: env
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check Cloudflare secrets (secrets cannot be used in job-level if)
+        id: cf
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CF_TOKEN" ] || [ -z "$CF_ACCOUNT" ]; then
+            echo "::notice::Skipping deploy: add Actions secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID (GitHub Actions settings)."
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-node@v4
+        if: steps.cf.outputs.deploy == 'true'
+        with:
+          node-version: "22"
+
+      - name: Install Wrangler CLI (containers push from repo root)
+        if: steps.cf.outputs.deploy == 'true'
+        run: npm install -g wrangler@latest
+
+      - name: Set up Docker Buildx
+        if: steps.cf.outputs.deploy == 'true'
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build frontend (Worker static assets)
+        if: steps.cf.outputs.deploy == 'true'
+        env:
+          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
+          VITE_TELEGRAM_BOT_URL: ${{ vars.VITE_TELEGRAM_BOT_URL }}
+        run: |
+          cd frontend
+          npm ci
+          npm run build
+
+      - name: Push backend, bot, frontend images
+        if: steps.cf.outputs.deploy == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          VITE_API_BASE_URL: ${{ vars.VITE_API_BASE_URL }}
+          VITE_TELEGRAM_BOT_URL: ${{ vars.VITE_TELEGRAM_BOT_URL }}
+        run: bash infra/cloudflare/containers/deploy.sh "${GITHUB_SHA}"
+
+      - name: Point Worker container images at this commit
+        if: steps.cf.outputs.deploy == 'true'
+        run: |
+          sed -i "s|sleep-tracker-backend:[a-zA-Z0-9._-]*|sleep-tracker-backend:${GITHUB_SHA}|g" workers/containers-gateway/wrangler.jsonc
+          sed -i "s|sleep-tracker-frontend:[a-zA-Z0-9._-]*|sleep-tracker-frontend:${GITHUB_SHA}|g" workers/containers-gateway/wrangler.jsonc
+          sed -i "s|sleep-tracker-bot:[a-zA-Z0-9._-]*|sleep-tracker-bot:${GITHUB_SHA}|g" workers/containers-gateway/wrangler.jsonc
+          grep "sleep-tracker-backend:${GITHUB_SHA}" workers/containers-gateway/wrangler.jsonc
+          grep "sleep-tracker-frontend:${GITHUB_SHA}" workers/containers-gateway/wrangler.jsonc
+          grep "sleep-tracker-bot:${GITHUB_SHA}" workers/containers-gateway/wrangler.jsonc
+
+      - uses: actions/setup-python@v5
+        if: steps.cf.outputs.deploy == 'true'
+        with:
+          python-version: "3.11"
+
+      - name: Run database migrations
+        if: steps.cf.outputs.deploy == 'true'
+        env:
+          PRODUCTION_DATABASE_URL: ${{ secrets.PRODUCTION_DATABASE_URL }}
+          LEGACY_DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          DATABASE_URL="${PRODUCTION_DATABASE_URL:-$LEGACY_DATABASE_URL}"
+          if [ -z "${DATABASE_URL}" ]; then
+            echo "::warning::PRODUCTION_DATABASE_URL not set — skipping alembic upgrade (same secret as production-migrate.yml)"
+            exit 0
+          fi
+          export DATABASE_URL
+          python -m pip install --quiet -r requirements.txt
+          alembic upgrade head
+
+      - name: Deploy containers gateway Worker
+        if: steps.cf.outputs.deploy == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          cd workers/containers-gateway
+          npm ci
+          npx wrangler deploy
+
+      - name: Smoke check configured endpoints (with retries)
+        if: steps.cf.outputs.deploy == 'true'
+        env:
+          API_HEALTH_URL: ${{ vars.API_HEALTH_URL }}
+          FRONTEND_URL: ${{ vars.FRONTEND_URL }}
+        run: |
+          test -n "${FRONTEND_URL}" || { echo "::error::Set repository Variable FRONTEND_URL (e.g. https://example.com)"; exit 1; }
+
+          # Same-origin checks (example.com/api/...) — api.* subdomain is optional.
+          default_api="${FRONTEND_URL%/}/api/health"
+          default_telegram="${FRONTEND_URL%/}/api/telegram/webhook"
+          if [ -z "${API_HEALTH_URL}" ] || [[ "${API_HEALTH_URL}" == *"://api."* ]]; then
+            if [ -n "${API_HEALTH_URL}" ] && [ "${API_HEALTH_URL}" != "${default_api}" ]; then
+              echo "::notice::Ignoring API_HEALTH_URL on api.* — using ${default_api}"
+            fi
+            API_HEALTH_URL="${default_api}"
+          fi
+          echo "Smoke API_HEALTH_URL=${API_HEALTH_URL}"
+          echo "Smoke TELEGRAM_WEBHOOK_URL=${default_telegram}"
+
+          retry_curl() {
+            local url="$1"
+            local name="$2"
+            local i=1
+            local max=10
+            while [ "$i" -le "$max" ]; do
+              if curl --fail --silent --show-error "$url"; then
+                echo "${name} OK"
+                return 0
+              fi
+              echo "${name} attempt ${i}/${max} failed, sleeping 10s..."
+              sleep 10
+              i=$((i + 1))
+            done
+            echo "${name} failed after ${max} attempts"
+            return 1
+          }
+          retry_curl_body() {
+            local url="$1"
+            local name="$2"
+            local expect="$3"
+            local i=1
+            local max="${4:-10}"
+            while [ "$i" -le "$max" ]; do
+              http_code="$(curl -sS -o /tmp/smoke_body.txt -w "%{http_code}" "$url" || echo "000")"
+              body="$(cat /tmp/smoke_body.txt 2>/dev/null || true)"
+              if [ "$http_code" = "200" ] && [ -n "$body" ] && echo "$body" | grep -q "$expect"; then
+                echo "${name} OK (${expect})"
+                return 0
+              fi
+              echo "${name} attempt ${i}/${max} failed (http=${http_code}, body=${body:-empty}), sleeping 15s..."
+              sleep 15
+              i=$((i + 1))
+            done
+            echo "${name} failed after ${max} attempts"
+            return 1
+          }
+          retry_curl_body "${API_HEALTH_URL}" "API_HEALTH" '"ok"'
+          retry_curl "${FRONTEND_URL}" "FRONTEND"
+          echo "Warming backend (Telegram webhook registers on API startup)..."
+          curl -sS "${API_HEALTH_URL}" >/dev/null || true
+          sleep 20
+          retry_curl_body "${default_telegram}" "TELEGRAM_BOT" '"mode":"webhook"' 8
+
+      - name: Fail push if Cloudflare secrets missing (avoid false-green ~8s runs)
+        if: github.event_name == 'push' && steps.cf.outputs.deploy != 'true'
+        run: |
+          echo "::error::No deploy ran: set repository Actions secrets CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID (Settings → Secrets and variables → Actions)."
+          exit 1

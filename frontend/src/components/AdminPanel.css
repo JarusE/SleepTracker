@@ -1,0 +1,132 @@
+.admin .container > h1 {
+  margin-bottom: 32px;
+}
+
+.admin-tabs {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 24px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.admin-tabs button {
+  padding: 12px 24px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-default);
+  color: var(--text-secondary);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  font-size: 15px;
+  font-weight: 500;
+  font-family: inherit;
+  transition: all var(--transition);
+  white-space: nowrap;
+}
+
+.admin-tabs button:hover {
+  background: var(--bg-card-hover);
+  color: var(--text-primary);
+  border-color: var(--accent-primary);
+}
+
+.admin-tabs button.active {
+  background: var(--accent-primary);
+  color: white;
+  border-color: var(--accent-primary);
+}
+
+.admin-stat {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+}
+
+.admin-stat.gradient {
+  background: var(--accent-gradient);
+  border: none;
+}
+
+.admin-stat.gradient h3,
+.admin-stat.gradient .value {
+  color: white;
+}
+
+.admin-stat.gradient h3 {
+  opacity: 0.9;
+}
+
+.tab-loading,
+.empty-state {
+  text-align: center;
+  color: var(--text-secondary);
+  margin: 0;
+  font-size: 0.9375rem;
+}
+
+.admin-table td:nth-child(2) {
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 1024px) {
+  .admin-tabs button {
+    padding: 10px 16px;
+    font-size: 14px;
+  }
+}
+
+@media (max-width: 768px) {
+  .admin-tabs {
+    gap: 8px;
+  }
+
+  .admin-tabs button {
+    padding: 9px 12px;
+    font-size: 13px;
+  }
+}
+
+@media (max-width: 360px) {
+  .admin-table thead {
+    display: none;
+  }
+
+  .admin-table tbody tr {
+    display: block;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    margin-bottom: 12px;
+    padding: 8px;
+    background: var(--bg-elevated);
+  }
+
+  .admin-table tbody td {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    border-bottom: 1px dashed var(--border-subtle);
+    padding: 8px 6px;
+    text-align: right;
+    white-space: normal;
+    word-break: break-word;
+  }
+
+  .admin-table tbody td::before {
+    content: attr(data-label);
+    color: var(--text-secondary);
+    font-weight: 600;
+    text-align: left;
+    flex: 1;
+  }
+
+  .admin-table tbody td:last-child {
+    border-bottom: none;
+  }
+
+  .admin-table td:nth-child(2) {
+    max-width: none;
+  }
+}

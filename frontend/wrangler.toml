@@ -1,0 +1,6 @@
+# Cloudflare Pages — deploy from frontend/ after build:
+#   cd frontend && npm ci && npm run build && npx wrangler pages deploy dist --project-name=<YOUR_PROJECT>
+# Or use GitHub integration in the dashboard (root directory: frontend).
+name = "sleep-tracker"
+compatibility_date = "2025-04-30"
+pages_build_output_dir = "dist"

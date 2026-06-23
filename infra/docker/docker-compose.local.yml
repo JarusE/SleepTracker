@@ -1,0 +1,109 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: sleep
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata_local:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d sleep"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redisdata_local:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  backend:
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile.backend
+    env_file:
+      - ../../.env.local.docker
+    environment:
+      APP_ENV: local_docker
+      DEBUG: "False"
+      DATABASE_URL: postgresql+psycopg2://postgres:postgres@db:5432/sleep
+      REDIS_URL: redis://redis:6379/0
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_DB: 0
+      CORS_ORIGINS: http://localhost:3000,http://127.0.0.1:3000
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports:
+      - "8001:8001"
+    volumes:
+      - ../../.secrets:/app/.secrets:ro
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/health', timeout=2)\""]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  frontend:
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile.frontend
+      args:
+        VITE_API_BASE_URL: /api
+        VITE_TELEGRAM_BOT_URL: https://t.me/your_bot_username
+    depends_on:
+      backend:
+        condition: service_started
+    ports:
+      - "3000:80"
+
+  bot:
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile.bot
+    env_file:
+      - ../../.env.local.docker
+    environment:
+      APP_ENV: local_docker
+      DEBUG: "False"
+      DATABASE_URL: postgresql+psycopg2://postgres:postgres@db:5432/sleep
+      REDIS_URL: redis://redis:6379/0
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_DB: 0
+      BACKEND_URL: http://backend:8001
+    depends_on:
+      backend:
+        condition: service_started
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      # Bind-mount source for fast iteration (restart container after code changes)
+      - ../..:/app
+      - ../../.secrets:/app/.secrets:ro
+      - bot_tokens_local:/app/app/bot/tokens
+    healthcheck:
+      test: ["CMD-SHELL", "ps aux | grep -q '[p]ython -m app.bot.main_bot'"]
+      interval: 20s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  pgdata_local:
+  redisdata_local:
+  bot_tokens_local:

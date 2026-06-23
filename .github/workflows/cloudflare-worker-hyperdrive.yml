@@ -1,0 +1,60 @@
+# Deploy Edge Worker (Hyperdrive + Supabase; GET /health runs SELECT 1).
+# Before the first deploy, create Hyperdrive and set its id in workers/hyperdrive-api/wrangler.toml
+# (Dashboard → Workers & Page → Hyperdrive, or: npx wrangler hyperdrive create ...).
+#
+# Secrets: CLOUDFLARE_API_TOKEN (Workers Edit), CLOUDFLARE_ACCOUNT_ID
+
+name: Deploy Hyperdrive Worker
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - 'workers/hyperdrive-api/**'
+      - '.github/workflows/cloudflare-worker-hyperdrive.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: cloudflare-worker-hyperdrive
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: env
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check Cloudflare secrets (secrets cannot be used in job-level if)
+        id: cf
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CF_TOKEN" ] || [ -z "$CF_ACCOUNT" ]; then
+            echo "::notice::Hyperdrive deploy skipped: add CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID (GitHub Actions settings)."
+            echo "deploy=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-node@v4
+        if: steps.cf.outputs.deploy == 'true'
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: workers/hyperdrive-api/package-lock.json
+
+      - name: Install
+        if: steps.cf.outputs.deploy == 'true'
+        working-directory: workers/hyperdrive-api
+        run: npm ci
+
+      - name: Deploy Worker
+        if: steps.cf.outputs.deploy == 'true'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: workers/hyperdrive-api
+          command: deploy

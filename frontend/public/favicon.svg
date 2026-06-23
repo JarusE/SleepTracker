@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <defs>
+    <style type="text/css"><![CDATA[
+      @font-face {
+        font-family: 'Plus Jakarta Sans';
+        font-style: normal;
+        font-weight: 700;
+        font-display: block;
+        src: url(/fonts/PlusJakartaSans-700.woff2) format('woff2');
+      }
+    ]]></style>
+    <linearGradient id="st-favicon-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4a3c78" />
+      <stop offset="100%" stop-color="#b48a57" />
+    </linearGradient>
+  </defs>
+  <rect width="32" height="32" rx="9" fill="url(#st-favicon-gradient)" />
+  <text
+    x="16"
+    y="16.5"
+    text-anchor="middle"
+    dominant-baseline="central"
+    font-family="'Plus Jakarta Sans', system-ui, sans-serif"
+    font-weight="700"
+    font-size="12.5"
+    letter-spacing="-0.04em"
+    fill="#ffffff"
+  >ST</text>
+</svg>

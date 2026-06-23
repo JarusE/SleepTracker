@@ -1,0 +1,64 @@
+version: 1
+
+services:
+  frontend:
+    image: sleep-tracker-frontend
+    dockerfile: infra/docker/Dockerfile.frontend
+    public: true
+    route:
+      hostname: example.com
+      port: 80
+    env:
+      VITE_API_BASE_URL: /api
+      VITE_TELEGRAM_BOT_URL: https://t.me/your_bot_username
+
+  backend:
+    image: sleep-tracker-backend
+    dockerfile: infra/docker/Dockerfile.backend
+    public: true
+    route:
+      hostname: api.example.com
+      port: 8001
+    private_dns: backend
+    env:
+      APP_ENV: production
+      DEBUG: "False"
+      LOG_LEVEL: INFO
+      LOG_JSON: "True"
+      REDIS_URL: redis://redis:6379/0
+      CORS_ORIGINS: https://example.com
+      BACKEND_URL: https://example.com/api
+    secrets:
+      - DATABASE_URL
+      - JWT_SECRET
+      - GCP_PROJECT
+      - BOT_TOKEN
+      - SENTRY_DSN
+      - METRICS_TOKEN
+
+  bot:
+    image: sleep-tracker-bot
+    dockerfile: infra/docker/Dockerfile.bot
+    public: false
+    private_dns: bot
+    env:
+      APP_ENV: production
+      DEBUG: "False"
+      REDIS_URL: redis://redis:6379/0
+      BACKEND_URL: http://backend:8001
+      LOG_LEVEL: INFO
+      LOG_JSON: "True"
+    secrets:
+      - DATABASE_URL
+      - JWT_SECRET
+      - GCP_PROJECT
+      - BOT_TOKEN
+
+  redis:
+    image: redis:7-alpine
+    public: false
+    private_dns: redis
+    env:
+      SAVE_POLICY: ""
+    healthcheck:
+      command: redis-cli ping
